@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ToDo App</title>
+    <link rel="stylesheet" href="/global.css">
+</head>
+
+<body>
+    <%- include("partials/navbar") %>
+
+        <!-- Insert Todo Form -->
+        <form class="create-form" action="/todo" method="POST">
+            <input type="text" name="title" placeholder="Task title..." required>
+            <input type="text" name="description" placeholder="Description (optional)">
+            <button type="submit" class="btn-primary">Add Task</button>
+        </form>
+
+        <!-- Search Bar & Counter -->
+        <div class="toolbar">
+            <input type="text" id="search-input" placeholder="Search todos by title or description..."
+                oninput="filterTodos()">
+            <span class="task-count" id="task-count">
+                <%= todos.length %>
+                    <%= todos.length===1 ? "task" : "tasks" %>
+            </span>
+        </div>
+
+        <!-- Todo List -->
+        <div class="todo-container">
+            <% if (todos.length===0) { %>
+                <div class="empty-state">
+                    <p>No tasks yet. Add your first one above.</p>
+                </div>
+                <% } else { %>
+                    <% todos.forEach(todo=> { %>
+                        <div class="todo">
+                            <h3>
+                                <%= todo.title %>
+                            </h3>
+                            <% if (todo.description) { %>
+                                <p>
+                                    <%= todo.description %>
+                                </p>
+                                <% } %>
+                                    <small>Created <%= new Date(todo.date).toLocaleDateString() %></small>
+
+                                    <div class="todo-actions">
+                                        <button type="button" class="btn-secondary" data-id="<%= todo._id %>"
+                                            data-title="<%= todo.title %>" data-description="<%= todo.description %>"
+                                            data-date="<%= new Date(todo.date).toLocaleDateString() %>"
+                                            onclick="openUpdateBox(this)">
+                                            Edit
+                                        </button>
+                                        <button type="button" class="btn-danger" onclick="remove('<%= todo._id %>')">
+                                            Delete
+                                        </button>
+                                    </div>
+                        </div>
+                        <% }) %>
+
+                            <div id="no-results" class="empty-state" style="display: none;">
+                                <p>No matching todos found.</p>
+                            </div>
+                            <% } %>
+        </div>
+
+        <!-- Update Modal -->
+        <div class="update-todo" onclick="if (event.target === this) closeUpdateBox()">
+            <form id="update-form" method="POST">
+                <h2>Edit Task</h2>
+                <input type="text" id="update-title" name="title" placeholder="Title" required>
+                <textarea id="update-description" name="description" placeholder="Description" rows="4"></textarea>
+                <small id="update-date"></small>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" onclick="closeUpdateBox()">Cancel</button>
+                    <input type="submit" value="Save Changes">
+                </div>
+            </form>
+        </div>
+
+        <script>
+            const updateTodoContainer = document.querySelector(".update-todo");
+
+            function filterTodos() {
+                const query = document.getElementById("search-input").value.toLowerCase().trim();
+                const cards = document.querySelectorAll(".todo-container .todo");
+                const noResults = document.getElementById("no-results");
+                const taskCount = document.getElementById("task-count");
+                let visibleCount = 0;
+
+                cards.forEach((card) => {
+                    const title = card.querySelector("h3")?.textContent.toLowerCase() || "";
+                    const description = card.querySelector("p")?.textContent.toLowerCase() || "";
+                    const matches = title.includes(query) || description.includes(query);
+
+                    card.style.display = matches ? "flex" : "none";
+                    if (matches) visibleCount++;
+                });
+
+                if (taskCount) {
+                    taskCount.textContent = `${visibleCount} ${visibleCount === 1 ? "task" : "tasks"}`;
+                }
+
+                if (noResults && cards.length > 0) {
+                    noResults.style.display = visibleCount === 0 ? "block" : "none";
+                }
+            }
+
+            function openUpdateBox(btn) {
+                const { id, title, description, date } = btn.dataset;
+                document.getElementById("update-form").action = `/todo/${id}`;
+                document.getElementById("update-title").value = title;
+                document.getElementById("update-description").value = description;
+                document.getElementById("update-date").textContent = `Created ${date}`;
+                updateTodoContainer.style.display = "flex";
+            }
+
+            function closeUpdateBox() {
+                updateTodoContainer.style.display = "none";
+            }
+
+            async function remove(id) {
+                const res = await fetch(`/todo/${id}`, { method: "DELETE" });
+                if (res.ok) {
+                    window.location.reload();
+                }
+            }
+        </script>
+</body>
+
+</html>
